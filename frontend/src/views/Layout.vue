@@ -17,6 +17,10 @@
           <el-icon><List /></el-icon>
           <span>我的订单</span>
         </el-menu-item>
+        <el-menu-item index="/coupons" v-if="user?.role === 'customer'">
+          <el-icon><Present /></el-icon>
+          <span>我的优惠券</span>
+        </el-menu-item>
         <el-menu-item index="/worker/orders" v-if="user?.role === 'worker'">
           <el-icon><List /></el-icon>
           <span>我的任务</span>
@@ -35,6 +39,7 @@
           <el-menu-item index="/admin/orders">订单管理</el-menu-item>
           <el-menu-item index="/admin/categories">服务分类</el-menu-item>
           <el-menu-item index="/admin/services">服务项目</el-menu-item>
+          <el-menu-item index="/admin/coupons">优惠券管理</el-menu-item>
         </el-sub-menu>
       </el-menu>
     </el-aside>
@@ -57,7 +62,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { Odometer, Goods, List, Calendar, Setting } from '@element-plus/icons-vue'
+import { Odometer, Goods, List, Calendar, Setting, Present } from '@element-plus/icons-vue'
 
 const store = useUserStore()
 const router = useRouter()

@@ -11,7 +11,24 @@
           <el-tag :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="total_amount" label="金额" width="100" />
+      <el-table-column label="金额" width="160">
+        <template #default="{ row }">
+          <div v-if="row.discount_amount && Number(row.discount_amount) > 0">
+            <div style="color: #999; text-decoration: line-through; font-size: 12px">
+              原价 ¥{{ row.price }}
+            </div>
+            <div style="color: #67c23a; font-size: 12px">
+              优惠 -¥{{ row.discount_amount }}
+            </div>
+            <div style="color: #f56c6c; font-weight: bold">
+              实付 ¥{{ row.total_amount }}
+            </div>
+          </div>
+          <div v-else style="color: #f56c6c; font-weight: bold">
+            ¥{{ row.total_amount }}
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button v-if="row.status === 'completed' && !row.rating" size="small" @click="openReview(row)">评价</el-button>
