@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
 from datetime import datetime
 from decimal import Decimal
@@ -74,6 +74,87 @@ class ServiceOut(ServiceBase):
     class Config:
         from_attributes = True
 
+class CouponTemplateBase(BaseModel):
+    name: str
+    coupon_type: str = Field(..., pattern="^(fixed|discount)$")
+    discount_value: Optional[Decimal] = None
+    discount_rate: Optional[Decimal] = None
+    min_amount: Decimal = Decimal("0")
+    scope_type: str = Field(default="all", pattern="^(all|category|service)$")
+    scope_value: Optional[List[int]] = None
+    total_quantity: int = 0
+    per_user_limit: int = 1
+    valid_start: datetime
+    valid_end: datetime
+    description: Optional[str] = None
+
+    @field_validator('discount_value', 'discount_rate')
+    @classmethod
+    def check_discount_fields(cls, v, info):
+        if info.data.get('coupon_type') == 'fixed' and v is None and info.field_name == 'discount_value':
+            raise ValueError('满减券必须设置 discount_value')
+        if info.data.get('coupon_type') == 'discount' and v is None and info.field_name == 'discount_rate':
+            raise ValueError('折扣券必须设置 discount_rate')
+        return v
+
+class CouponTemplateCreate(CouponTemplateBase):
+    pass
+
+class CouponTemplateUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    total_quantity: Optional[int] = None
+    per_user_limit: Optional[int] = None
+    valid_start: Optional[datetime] = None
+    valid_end: Optional[datetime] = None
+    description: Optional[str] = None
+
+class CouponTemplateOut(BaseModel):
+    id: int
+    name: str
+    coupon_type: str
+    discount_value: Optional[Decimal] = None
+    discount_rate: Optional[Decimal] = None
+    min_amount: Decimal
+    scope_type: str
+    scope_value: Optional[List[int]] = None
+    total_quantity: int
+    issued_quantity: int
+    per_user_limit: int
+    valid_start: datetime
+    valid_end: datetime
+    is_active: bool
+    description: Optional[str] = None
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class UserCouponOut(BaseModel):
+    id: int
+    user_id: int
+    coupon_template_id: int
+    status: str
+    received_at: datetime
+    used_at: Optional[datetime] = None
+    expired_at: Optional[datetime] = None
+    source: str
+    template: Optional[CouponTemplateOut] = None
+    class Config:
+        from_attributes = True
+
+class CouponRedeemLogOut(BaseModel):
+    id: int
+    user_coupon_id: int
+    user_id: int
+    order_id: int
+    coupon_template_id: int
+    original_amount: Decimal
+    discount_amount: Decimal
+    final_amount: Decimal
+    redeemed_at: datetime
+    class Config:
+        from_attributes = True
+
 class OrderCreate(BaseModel):
     service_id: int
     address: str
@@ -81,6 +162,7 @@ class OrderCreate(BaseModel):
     contact_phone: Optional[str] = None
     service_date: datetime
     remark: Optional[str] = None
+    user_coupon_id: Optional[int] = None
 
 class OrderOut(BaseModel):
     id: int
@@ -97,6 +179,8 @@ class OrderOut(BaseModel):
     remark: Optional[str] = None
     price: Optional[Decimal] = None
     total_amount: Optional[Decimal] = None
+    discount_amount: Optional[Decimal] = None
+    user_coupon_id: Optional[int] = None
     status: str
     rating: Optional[int] = None
     review: Optional[str] = None
@@ -104,6 +188,21 @@ class OrderOut(BaseModel):
     updated_at: datetime
     class Config:
         from_attributes = True
+
+class CouponCalculateRequest(BaseModel):
+    service_id: int
+    user_coupon_id: Optional[int] = None
+
+class CouponCalculateResponse(BaseModel):
+    original_amount: Decimal
+    discount_amount: Decimal
+    final_amount: Decimal
+    coupon_name: Optional[str] = None
+    coupon_id: Optional[int] = None
+
+class GrantCouponRequest(BaseModel):
+    user_ids: List[int]
+    coupon_template_id: int
 
 class ReviewInput(BaseModel):
     rating: int = Field(..., ge=1, le=5)
@@ -129,3 +228,5 @@ class StatsOut(BaseModel):
     today_orders: int
     pending_orders: int
     completed_orders: int
+    coupon_count: int
+    redeemed_coupon_count: int

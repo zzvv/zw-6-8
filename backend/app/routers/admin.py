@@ -5,7 +5,10 @@ from datetime import datetime, timedelta
 from typing import List
 from app.core.database import get_db
 from app.dependencies import require_role
-from app.models import User, WorkerProfile, ServiceCategory, Service, Order, WorkerSchedule
+from app.models import (
+    User, WorkerProfile, ServiceCategory, Service,
+    Order, WorkerSchedule, CouponTemplate, CouponRedeemLog
+)
 from app.schemas import CategoryBase, CategoryOut, ServiceBase, ServiceOut, StatsOut
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -19,7 +22,9 @@ def stats(db: Session = Depends(get_db), _=Depends(require_role("admin"))):
         "order_count": db.query(Order).count(),
         "today_orders": db.query(Order).filter(func.date(Order.created_at) == today).count(),
         "pending_orders": db.query(Order).filter(Order.status == "pending").count(),
-        "completed_orders": db.query(Order).filter(Order.status == "completed").count()
+        "completed_orders": db.query(Order).filter(Order.status == "completed").count(),
+        "coupon_count": db.query(CouponTemplate).count(),
+        "redeemed_coupon_count": db.query(CouponRedeemLog).count()
     }
 
 @router.get("/users", response_model=List[dict])

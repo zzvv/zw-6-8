@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'deps'))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import engine, Base
-from app.routers import auth, service, order, worker, admin
+from app.routers import auth, service, order, worker, admin, coupon
 
 Base.metadata.create_all(bind=engine)
 
@@ -22,6 +22,7 @@ app.include_router(service.router)
 app.include_router(order.router)
 app.include_router(worker.router)
 app.include_router(admin.router)
+app.include_router(coupon.router)
 
 @app.get("/health")
 def health():
